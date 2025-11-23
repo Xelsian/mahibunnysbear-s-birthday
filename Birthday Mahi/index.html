@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Mahi - 2D Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            overflow: hidden;
+            color: white;
+            user-select: none;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* Start Screen */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #0a0a2a, #000);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        .shooting-star {
+            position: absolute;
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, white);
+            animation: shoot 5s infinite;
+        }
+        @keyframes shoot {
+            0% { transform: translateX(-100px) translateY(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(100vw) translateY(100px); opacity: 0; }
+        }
+        #startScreen h1 {
+            font-size: 4em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #ff6b6b, 0 0 40px #ff6b6b;
+            animation: glow 2s ease-in-out infinite alternate;
+            background: linear-gradient(45deg, #ff6b6b, #ffa500, #ffff00, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 300% 300%;
+            animation: gradientShift 3s ease infinite;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        #startScreen p {
+            font-size: 1.5em;
+            margin-top: 20px;
+            animation: pulse 1.5s infinite;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+        
+        /* Game Screen */
+        #gameScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            background: #1a1a2e;
+            overflow: hidden;
+        }
+        
+        /* Hallway Scene */
+        #hallwayScene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #3a3a5e, #2a2a4e);
+            transition: opacity 1s;
+        }
+        .wall-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 70%;
+            background-image: 
+                repeating-linear-gradient(90deg, 
+                    transparent, 
+                    transparent 20px, 
+                    rgba(255,255,255,0.05) 20px, 
+                    rgba(255,255,255,0.05) 40px);
+        }
+        .floor {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 30%;
+            background: 
+                linear-gradient(90deg, 
+                    #5d4037 0%, 
+                    #6d4c41 20%, 
+                    #5d4037 40%, 
+                    #6d4c41 60%, 
+                    #5d4037 80%, 
+                    #6d4c41 100%);
+            background-size: 100px 100%;
+        }
+        .door {
+            position: absolute;
+            right: 10%;
+            bottom: 30%;
+            width: 80px;
+            height: 150px;
+            background: linear-gradient(to right, #8b4513, #a0522d, #8b4513);
+            border: 5px solid #654321;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+        .door:hover {
+            transform: scale(1.05);
+        }
+        .door-open {
+            transform: perspective(800px) rotateY(-80deg) translateX(-20px);
+        }
+        .door-knob {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            width: 15px;
+            height: 15px;
+            background: radial-gradient(circle at 30% 30%, #ffd700, #b8860b);
+            border-radius: 50%;
+            box-shadow: 0 0 5px gold;
+        }
+        .stairs {
+            position: absolute;
+            left: 5%;
+            bottom: 30%;
+            width: 100px;
+            height: 80px;
+            background: 
+                linear-gradient(135deg, 
+                    transparent 30px, 
+                    #696969 30px, 
+                    #696969 35px, 
+                    #808080 35px, 
+                    #808080 40px, 
+                    #696969 40px);
+            clip-path: polygon(0% 100%, 100% 100%, 80% 0%, 0% 0%);
+        }
+        .player {
+            position: absolute;
+            bottom: 35%;
+            left: 20%;
+            width: 40px;
+            height: 60px;
+            background: #87CEEB;
+            border-radius: 10px 10px 0 0;
+            transition: left 0.3s ease-out, bottom 0.3s ease-out;
+            z-index: 5;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .player::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 5px;
+            width: 30px;
+            height: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+            filter: blur(3px);
+        }
+        .player-head {
+            position: absolute;
+            top: -20px;
+            left: 10px;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(to bottom, #ffb8b8, #e6a8a8);
+            border-radius: 50%;
+        }
+        .player-hair {
+            position: absolute;
+            top: -25px;
+            left: 5px;
+            width: 30px;
+            height: 15px;
+            background: #8B4513;
+            border-radius: 50% 50% 0 0;
+        }
+        .player-scarf {
+            position: absolute;
+            top: -5px;
+            left: 5px;
+            width: 30px;
+            height: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+        .scarf-ends {
+            position: absolute;
+            top: 5px;
+            left: 15px;
+            width: 10px;
+            height: 15px;
+            background: white;
+            border-radius: 0 0 5px 5px;
+        }
+        .player-hand {
+            position: absolute;
+            top: 10px;
+            right: -10px;
+            width: 15px;
+            height: 30px;
+            background: #ffb8b8;
+            border-radius: 5px;
+            transform-origin: top left;
+            display: none;
+            z-index: -1;
+        }
+        .hand-wave {
+            animation: wave 0.5s 3;
+        }
+        @keyframes wave {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(45deg); }
+        }
+        
+        /* Room Scene */
+        #roomScene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #1e3a5f, #0f1f3a);
+            display: none;
+            transition: opacity 1s;
+        }
+        .room-wall {
+            position: absolute;
+            width: 100%;
+            height: 70%;
+            background: linear-gradient(to bottom, #f5f5dc, #e8e8d0);
+        }
+        .wall-detail {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            background: #d4af37;
+        }
+        .room-floor {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 30%;
+            background: 
+                repeating-linear-gradient(90deg, 
+                    #2F4F4F, 
+                    #2F4F4F 10px, 
+                    #3a5f5f 10px, 
+                    #3a5f5f 20px);
+        }
+        .window {
+            position: absolute;
+            top: 20%;
+            right: 10%;
+            width: 120px;
+            height: 80px;
+            background: 
+                linear-gradient(160deg, 
+                    rgba(135, 206, 235, 0.7) 0%, 
+                    rgba(70, 130, 180, 0.8) 100%);
+            border: 5px solid #8B4513;
+            border-radius: 5px;
+            box-shadow: 
+                inset 0 0 20px rgba(255,255,255,0.5),
+                0 0 30px rgba(135, 206, 235, 0.3);
+            overflow: hidden;
+        }
+        .window-reflex {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(255,255,255,0.1) 50%,
+                transparent 70%
+            );
+            animation: reflexMove 10s infinite linear;
+        }
+        @keyframes reflexMove {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .city-lights {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            display: flex;
+            justify-content: space-around;
+        }
+        .city-light {
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: cityLight 3s infinite alternate;
+        }
+        @keyframes cityLight {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        .curtain {
+            position: absolute;
+            top: 20%;
+            width: 60px;
+            height: 80px;
+            background: linear-gradient(to right, #FFD700, #DAA520, #FFD700);
+            box-shadow: 2px 0 5px rgba(0,0,0,0.3);
+            transition: transform 1s;
+        }
+        .curtain-left {
+            left: 10%;
+            border-radius: 5px 0 0 5px;
+        }
+        .curtain-right {
+            right: 10%;
+            border-radius: 0 5px 5px 0;
+        }
+        .curtain-open {
+            transform: translateX(-100%);
+        }
+        .curtain-open-right {
+            transform: translateX(100%);
+        }
+        .table {
+            position: absolute;
+            bottom: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 100px;
+            background: linear-gradient(to bottom, #8B4513, #654321);
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .table-leg {
+            position: absolute;
+            bottom: -40px;
+            width: 10px;
+            height: 40px;
+            background: linear-gradient(to bottom, #654321, #8B4513);
+        }
+        .leg-1 { left: 20px; }
+        .leg-2 { right: 20px; }
+        .cake {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 40px;
+            background: linear-gradient(to bottom, #F5F5DC, #E8E8C9);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.3s;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+        .cake:hover {
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+        .cake-top {
+            position: absolute;
+            top: -10px;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: linear-gradient(to bottom, #FFFFFF, #F0F0F0);
+            border-radius: 5px 5px 0 0;
+        }
+        .candle {
+            position: absolute;
+            top: -25px;
+            width: 5px;
+            height: 15px;
+            background: linear-gradient(to bottom, #FF4444, #CC0000);
+            border-radius: 2px;
+        }
+        .candle-1 { left: 15px; }
+        .candle-2 { left: 30px; }
+        .candle-3 { left: 45px; }
+        .flame {
+            position: absolute;
+            top: -8px;
+            left: -2px;
+            width: 9px;
+            height: 12px;
+            background: radial-gradient(ellipse at center, #FFFF00, #FFA500);
+            border-radius: 50% 50% 20% 20%;
+            animation: flicker 0.5s infinite alternate;
+            box-shadow: 0 0 10px #FFA500;
+        }
+        @keyframes flicker {
+            0% { transform: scale(1) skew(2deg); opacity: 0.9; }
+            25% { transform: scale(1.1) skew(0deg); opacity: 1; }
+            50% { transform: scale(1.05) skew(-2deg); opacity: 0.95; }
+            75% { transform: scale(1.15) skew(1deg); opacity: 1; }
+            100% { transform: scale(1) skew(0deg); opacity: 0.9; }
+        }
+        .strawberry {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle at 30% 30%, #FF4444, #CC0000);
+            border-radius: 50%;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.3);
+        }
+        .strawberry-1 { top: -5px; left: 10px; }
+        .strawberry-2 { top: -5px; right: 10px; }
+        .strawberry-3 { bottom: -5px; left: 15px; }
+        .strawberry-4 { bottom: -5px; right: 15px; }
+        .knife {
+            position: absolute;
+            bottom: 35%;
+            left: 58%;
+            width: 80px;
+            height: 10px;
+            background: linear-gradient(to right, #E0E0E0, #C0C0C0, #E0E0E0);
+            transform: rotate(-15deg);
+            cursor: pointer;
+            transition: transform 0.3s;
+            border-radius: 2px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            z-index: 5;
+        }
+        .knife:hover {
+            transform: rotate(-15deg) scale(1.1);
+        }
+        .knife-handle {
+            position: absolute;
+            right: -20px;
+            top: -5px;
+            width: 30px;
+            height: 20px;
+            background: linear-gradient(to right, #8B4513, #654321);
+            border-radius: 5px;
+        }
+        .card {
+            position: absolute;
+            bottom: 35%;
+            width: 60px;
+            height: 80px;
+            background: linear-gradient(135deg, #FF69B4, #FF1493);
+            border-radius: 5px;
+            cursor: pointer;
+            transform: rotate(-5deg);
+            transition: transform 0.3s;
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.2);
+            z-index: 5;
+            overflow: hidden;
+        }
+        .card:hover {
+            transform: rotate(-5deg) scale(1.1);
+        }
+        .card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+        .card-2 {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            transform: rotate(5deg);
+        }
+        .card-2:hover {
+            transform: rotate(5deg) scale(1.1);
+        }
+        .flowers {
+            position: absolute;
+            bottom: 35%;
+            right: 30%;
+            width: 60px;
+            height: 80px;
+            cursor: pointer;
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 5;
+        }
+        .flowers:hover {
+            transform: scale(1.05);
+        }
+        .flowers-close {
+            transform: translate(-150px, -50px) scale(1.3) !important;
+            z-index: 15;
+        }
+        .vase {
+            position: absolute;
+            bottom: 0;
+            left: 20px;
+            width: 20px;
+            height: 30px;
+            background: linear-gradient(to bottom, #87CEEB, #5F9EA0);
+            border-radius: 5px 5px 0 0;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+        .flower {
+            position: absolute;
+            width: 10px;
+            height: 40px;
+            background: linear-gradient(to bottom, #228B22, #006400);
+        }
+        .flower-1 { left: 15px; bottom: 30px; transform: rotate(-5deg); }
+        .flower-2 { left: 25px; bottom: 30px; }
+        .flower-3 { left: 35px; bottom: 30px; transform: rotate(5deg); }
+        .flower-head {
+            position: absolute;
+            top: -10px;
+            left: -5px;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle at 30% 30%, #FF69B4, #FF1493);
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .sofa {
+            position: absolute;
+            bottom: 30%;
+            right: 10%;
+            width: 120px;
+            height: 60px;
+            background: linear-gradient(to bottom, #8A2BE2, #6A0DAD);
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            transition: transform 0.3s;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .sofa:hover {
+            transform: scale(1.05);
+        }
+        .sofa-cushion {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            height: 20px;
+            background: linear-gradient(to bottom, #9370DB, #7B5CB8);
+            border-radius: 5px;
+        }
+        .balloon {
+            position: absolute;
+            width: 30px;
+            height: 40px;
+            border-radius: 50%;
+            animation: float 3s infinite ease-in-out;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .balloon:hover {
+            transform: scale(1.1);
+        }
+        .balloon-string {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            width: 2px;
+            height: 20px;
+            background: #000;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+        .balloon-1 { top: 10%; left: 10%; background: radial-gradient(circle at 30% 30%, #FF0000, #CC0000); }
+        .balloon-2 { top: 15%; left: 20%; background: radial-gradient(circle at 30% 30%, #00FF00, #00CC00); }
+        .balloon-3 { top: 5%; left: 30%; background: radial-gradient(circle at 30% 30%, #0000FF, #0000CC); }
+        .balloon-4 { top: 12%; right: 10%; background: radial-gradient(circle at 30% 30%, #FFFF00, #CCCC00); }
+        .balloon-5 { top: 8%; right: 20%; background: radial-gradient(circle at 30% 30%, #FF00FF, #CC00CC); }
+        .balloon-pop {
+            animation: pop 0.5s forwards;
+        }
+        @keyframes pop {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.7; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .wall-frame {
+            position: absolute;
+            top: 15%;
+            left: 10%;
+            width: 100px;
+            height: 80px;
+            background: linear-gradient(to bottom, #8B4513, #654321);
+            border: 5px solid #DAA520;
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .frame-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* Music Player */
+        #musicPlayer {
+            position: absolute;
+            bottom: 35%;
+            right: 20%;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #9370DB, #8A2BE2);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.3s;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+        #musicPlayer:hover {
+            transform: scale(1.05);
+        }
+        
+        /* UI Elements */
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            font-size: 14px;
+            backdrop-filter: blur(5px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        #interactionMessage {
+            position: absolute;
+            top: 10px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            background: rgba(0,0,0,0.7);
+            padding: 15px;
+            font-size: 16px;
+            display: none;
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            z-index: 20;
+            color: white;
+            text-shadow: 0 0 5px rgba(0,0,0,0.8);
+            font-weight: 500;
+            line-height: 1.4;
+        }
+        #cakeCounter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 5px;
+            display: none;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.1);
+            z-index: 20;
+        }
+        
+        /* Updated Card Message Styles for Scrollability */
+        #cardMessage {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(240,240,240,0.98));
+            padding: 30px;
+            border-radius: 20px;
+            color: #333;
+            text-align: left;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 200;
+            display: none;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border: 2px solid #ff6b6b;
+            animation: cardAppear 0.5s ease-out;
+        }
+        @keyframes cardAppear {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        #cardMessage h2 {
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            font-size: 2em;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(240,240,240,0.98));
+            padding: 10px 0;
+            z-index: 1;
+        }
+        #cardMessage p {
+            margin: 15px 0;
+            line-height: 1.6;
+            font-size: 1.1em;
+        }
+        #cardMessage .signature {
+            text-align: right;
+            font-style: italic;
+            margin-top: 20px;
+            color: #666;
+        }
+        #closeCard {
+            margin-top: 25px;
+            padding: 10px 25px;
+            background: linear-gradient(to bottom, #ff6b6b, #ff5252);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(255,107,107,0.4);
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            position: sticky;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(240,240,240,0.98));
+            padding: 15px 25px;
+        }
+        #closeCard:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(255,107,107,0.6);
+        }
+        
+        /* Scrollbar Styling for Card Messages */
+        #cardMessage::-webkit-scrollbar,
+        .completion-message::-webkit-scrollbar {
+            width: 8px;
+        }
+        #cardMessage::-webkit-scrollbar-track,
+        .completion-message::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+            border-radius: 10px;
+        }
+        #cardMessage::-webkit-scrollbar-thumb,
+        .completion-message::-webkit-scrollbar-thumb {
+            background: #ff6b6b;
+            border-radius: 10px;
+        }
+        #cardMessage::-webkit-scrollbar-thumb:hover,
+        .completion-message::-webkit-scrollbar-thumb:hover {
+            background: #ff5252;
+        }
+        
+        #progressBar {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            overflow: hidden;
+            display: none;
+        }
+        #progressFill {
+            height: 100%;
+            background: linear-gradient(to right, #ff6b6b, #ffa500);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        #roomPlayer {
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        /* Updated Completion Message Styles for Scrollability */
+        .completion-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(240,240,240,0.98));
+            padding: 30px;
+            border-radius: 20px;
+            color: #333;
+            text-align: left;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 200;
+            display: none;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border: 2px solid #ff6b6b;
+            animation: cardAppear 0.5s ease-out;
+        }
+        .completion-message h2 {
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            font-size: 2em;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(240,240,240,0.98));
+            padding: 10px 0;
+            z-index: 1;
+        }
+        .completion-message p {
+            margin: 15px 0;
+            line-height: 1.6;
+            font-size: 1.1em;
+        }
+        .completion-message .signature {
+            text-align: right;
+            font-style: italic;
+            margin-top: 20px;
+            color: #666;
+        }
+        #closeCard2, #closeCompletion {
+            margin-top: 25px;
+            padding: 10px 25px;
+            background: linear-gradient(to bottom, #ff6b6b, #ff5252);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(255,107,107,0.4);
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            position: sticky;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(240,240,240,0.98));
+            padding: 15px 25px;
+        }
+        #closeCard2:hover, #closeCompletion:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(255,107,107,0.6);
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f00;
+            border-radius: 50%;
+            animation: confettiFall 5s linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        .celebration-text {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3em;
+            color: #ff6b6b;
+            text-shadow: 0 0 10px rgba(255,107,107,0.5);
+            animation: celebrationPulse 2s infinite;
+            display: none;
+            z-index: 150;
+        }
+        @keyframes celebrationPulse {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.1); }
+        }
+        .room-object {
+            transition: transform 0.3s ease;
+        }
+        .room-object:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Start Screen -->
+        <div id="startScreen">
+            <div class="stars" id="stars"></div>
+            <h1>Happy Birthday Mahi</h1>
+            <p>Click anywhere to continue</p>
+        </div>
+        
+        <!-- Game Screen -->
+        <div id="gameScreen">
+            <!-- Hallway Scene -->
+            <div id="hallwayScene">
+                <div class="wall-pattern"></div>
+                <div class="floor"></div>
+                <div class="door" id="door">
+                    <div class="door-knob"></div>
+                </div>
+                <div class="stairs"></div>
+                <div class="player" id="player">
+                    <div class="player-hair"></div>
+                    <div class="player-head"></div>
+                    <div class="player-scarf"></div>
+                    <div class="scarf-ends"></div>
+                    <div class="player-hand" id="playerHand"></div>
+                </div>
+            </div>
+            
+            <!-- Room Scene -->
+            <div id="roomScene">
+                <div class="room-wall">
+                    <div class="wall-detail"></div>
+                </div>
+                <div class="room-floor"></div>
+                <div class="window">
+                    <div class="window-reflex"></div>
+                    <div class="city-lights" id="cityLights"></div>
+                </div>
+                <div class="wall-frame">
+                    <img src="https://i.imgur.com/c2JQPnY.jpeg" alt="Special Memory" class="frame-image">
+                </div>
+                <div class="curtain curtain-left" id="leftCurtain"></div>
+                <div class="curtain curtain-right" id="rightCurtain"></div>
+                <div class="table">
+                    <div class="table-leg leg-1"></div>
+                    <div class="table-leg leg-2"></div>
+                    <div class="cake" id="cake">
+                        <div class="cake-top"></div>
+                        <div class="candle candle-1">
+                            <div class="flame"></div>
+                        </div>
+                        <div class="candle candle-2">
+                            <div class="flame"></div>
+                        </div>
+                        <div class="candle candle-3">
+                            <div class="flame"></div>
+                        </div>
+                        <div class="strawberry strawberry-1"></div>
+                        <div class="strawberry strawberry-2"></div>
+                        <div class="strawberry strawberry-3"></div>
+                        <div class="strawberry strawberry-4"></div>
+                    </div>
+                </div>
+                <div class="knife" id="knife">
+                    <div class="knife-handle"></div>
+                </div>
+                <div class="card" id="card" style="left: 28%;">
+                    <img src="https://i.imgur.com/TkR2HJo.jpeg" alt="Card 1" class="card-image">
+                </div>
+                <div class="card card-2" id="card2" style="left: 32%;">
+                    <img src="https://i.imgur.com/dUS5p7L.jpeg" alt="Card 2" class="card-image">
+                </div>
+                <div class="flowers" id="flowers">
+                    <div class="vase"></div>
+                    <div class="flower flower-1">
+                        <div class="flower-head"></div>
+                    </div>
+                    <div class="flower flower-2">
+                        <div class="flower-head"></div>
+                    </div>
+                    <div class="flower flower-3">
+                        <div class="flower-head"></div>
+                    </div>
+                </div>
+                <div class="sofa" id="sofa">
+                    <div class="sofa-cushion"></div>
+                </div>
+                <div class="music-player" id="musicPlayer">♪</div>
+                <div class="balloon balloon-1" id="balloon1">
+                    <div class="balloon-string"></div>
+                </div>
+                <div class="balloon balloon-2" id="balloon2">
+                    <div class="balloon-string"></div>
+                </div>
+                <div class="balloon balloon-3" id="balloon3">
+                    <div class="balloon-string"></div>
+                </div>
+                <div class="balloon balloon-4" id="balloon4">
+                    <div class="balloon-string"></div>
+                </div>
+                <div class="balloon balloon-5" id="balloon5">
+                    <div class="balloon-string"></div>
+                </div>
+                <div class="player" id="roomPlayer">
+                    <div class="player-hair"></div>
+                    <div class="player-head"></div>
+                    <div class="player-scarf"></div>
+                    <div class="scarf-ends"></div>
+                </div>
+                <div class="celebration-text" id="celebrationText">Happy Birthday!</div>
+            </div>
+            
+            <!-- UI Elements -->
+            <div id="instructions">
+                Use A/D or Arrow Keys to move • Click objects to interact • Press S to sit/stand • Press H for help
+            </div>
+            <div id="interactionMessage"></div>
+            <div id="cakeCounter">Cake slices: <span id="sliceCount">8</span>/8</div>
+            <div id="progressBar">
+                <div id="progressFill"></div>
+            </div>
+            <div id="cardMessage">
+                <h2>For Mahi</h2>
+                <p>Hello Mahi, I am making this long before your birthday. Even before the game I am trying to make. This idea came to me very late and I highly doubt I would be able to finish it. Regardless, I am very determined and I hope you will laugh your ass off, my CSE Engineer shona.</p>
+                <p>I know that I don't know you long enough for you to believe that I would want the universe for you. But I really do. I don't even know if by the time your birthday arrives whether or not we would still be talking, but I am making up these lines regardless.</p>
+                <p>If possible, I would give you a proper gift. I had so many things in mind but I don't want to make you uncomfortable, and thus this is my final approach of a gift. I don't know what more to even tell you. Today is all about you so let's forget everything else. You and what you want is all that matters today.</p>
+                <p>I wish I could do so many things for you but as I can't, I hope you will treat yourself good today and do everything you wish you could. May Allah grant you everything you want and ask for, as well as everything else you deserve unknowingly.</p>
+                <p>P.S: If I had a star for every time you crossed my mind, I would have a galaxy that the universe would be soooo jealous of. I wish I had the privilege to write a few extra words but ki jani nai to ta :(. Ki jani konodin hobe naki.</p>
+                <button id="closeCard">Close</button>
+            </div>
+            <div id="cardMessage2" class="completion-message">
+                <h2>For My Ice Bunny Bear</h2>
+                <p>Hello my ice bunny bear. You're soooo pretty that it took me so many days just to muster the courage to text you. But I finally did. And even though I had no initial intention other than getting to know you, I had 99% belief that I would not find our conversation interesting but what the HELLY.... were you my type of interesting or what.</p>
+                <p>I could never imagine in a thousand years that I would have so much fun talking to you regardless of how little we do. I appreciate every moment you spare for me in a day. I wish I had known you longer. Janina taate ki hoito but oh well I would've loved that anyway. XD</p>
+                <p>These days I have even started dreaming about you and honestly I think it's only because how much I think about you every day. I sleep and wake up with your thought and name in mind for the last few days and it has put my heart in a storm.</p>
+                <p>But don't worry, this is not a confession, yet. I don't know what the future holds, it doesn't look too promising though, I am too cooked already. Don't get all uncomfortable with me jodio. I mean every word I say and I respect every word you say too. I would rather suffer with your goodwill than make you ever uncomfortable.</p>
+                <p>Ahahhaa it just came to my mind that we might not even talk by the time it's your birthday. But I hope we do. For a long long time. Please don't ever hate me. I wish I could bring the universe to you but for now all I can give you are these letters and this little game which I know you're gonna laugh about.</p>
+                <p class="signature">Happy Birthday to the prettiest person my brain ever found.<br>~ Love Shuaib</p>
+                <button id="closeCard2">Close</button>
+            </div>
+            <div class="completion-message" id="completionMessage">
+                <h2>🎊 Congratulations! 🎊</h2>
+                <p>You've completed all the birthday activities!</p>
+                <p>Thank you for celebrating Mahi's special day!</p>
+                <button id="closeCompletion">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Element for Background Music -->
+    <audio id="backgroundMusic" loop>
+        <source src="https://www.youtube.com/embed/PzGqOv_9Muc?si=ZvSW-CLFT0sCtok7" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <script>
+        // Enhanced Game State
+        const gameState = {
+            currentScene: 'start',
+            playerPosition: 20,
+            roomPlayerPosition: 20,
+            isHoldingKnife: false,
+            cakeSlices: 8,
+            hasLookedDown: false,
+            isSitting: false,
+            completedTasks: 0,
+            totalTasks: 7, // door, cake, card, card2, flowers, sofa, music
+            curtainsOpen: false,
+            flowersSmelled: false,
+            poppedBalloons: 0,
+            musicPlaying: false
+        };
+
+        // DOM Elements
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const hallwayScene = document.getElementById('hallwayScene');
+        const roomScene = document.getElementById('roomScene');
+        const player = document.getElementById('player');
+        const roomPlayer = document.getElementById('roomPlayer');
+        const playerHand = document.getElementById('playerHand');
+        const door = document.getElementById('door');
+        const cake = document.getElementById('cake');
+        const knife = document.getElementById('knife');
+        const card = document.getElementById('card');
+        const card2 = document.getElementById('card2');
+        const flowers = document.getElementById('flowers');
+        const sofa = document.getElementById('sofa');
+        const musicPlayer = document.getElementById('musicPlayer');
+        const backgroundMusic = document.getElementById('backgroundMusic');
+        const leftCurtain = document.getElementById('leftCurtain');
+        const rightCurtain = document.getElementById('rightCurtain');
+        const cityLights = document.getElementById('cityLights');
+        const interactionMessage = document.getElementById('interactionMessage');
+        const cakeCounter = document.getElementById('cakeCounter');
+        const sliceCount = document.getElementById('sliceCount');
+        const cardMessage = document.getElementById('cardMessage');
+        const cardMessage2 = document.getElementById('cardMessage2');
+        const closeCard = document.getElementById('closeCard');
+        const closeCard2 = document.getElementById('closeCard2');
+        const stars = document.getElementById('stars');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const completionMessage = document.getElementById('completionMessage');
+        const closeCompletion = document.getElementById('closeCompletion');
+        const celebrationText = document.getElementById('celebrationText');
+        const balloons = [
+            document.getElementById('balloon1'),
+            document.getElementById('balloon2'),
+            document.getElementById('balloon3'),
+            document.getElementById('balloon4'),
+            document.getElementById('balloon5')
+        ];
+
+        // Create enhanced starfield with shooting stars
+        function createStarfield() {
+            // Create normal stars
+            for (let i = 0; i < 300; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                const size = Math.random() * 3 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                stars.appendChild(star);
+            }
+            
+            // Create shooting stars
+            for (let i = 0; i < 5; i++) {
+                const shootingStar = document.createElement('div');
+                shootingStar.className = 'shooting-star';
+                shootingStar.style.top = `${Math.random() * 50}%`;
+                shootingStar.style.animationDelay = `${Math.random() * 10}s`;
+                stars.appendChild(shootingStar);
+            }
+        }
+
+        // Create city lights for the window
+        function createCityLights() {
+            for (let i = 0; i < 15; i++) {
+                const light = document.createElement('div');
+                light.className = 'city-light';
+                light.style.animationDelay = `${Math.random() * 3}s`;
+                cityLights.appendChild(light);
+            }
+        }
+
+        // Show message with typing effect
+        function showMessage(message, duration = 3000) {
+            interactionMessage.textContent = "";
+            interactionMessage.style.display = 'block';
+            
+            let i = 0;
+            const typingEffect = setInterval(() => {
+                if (i < message.length) {
+                    interactionMessage.textContent += message.charAt(i);
+                    i++;
+                } else {
+                    clearInterval(typingEffect);
+                    setTimeout(() => {
+                        interactionMessage.style.display = 'none';
+                    }, duration);
+                }
+            }, 30);
+        }
+
+        // Update cake counter
+        function updateCakeCounter() {
+            sliceCount.textContent = gameState.cakeSlices;
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const progress = (gameState.completedTasks / gameState.totalTasks) * 100;
+            progressFill.style.width = `${progress}%`;
+            
+            // Check if all tasks are completed
+            if (gameState.completedTasks === gameState.totalTasks) {
+                setTimeout(() => {
+                    showCompletionMessage();
+                }, 1000);
+            }
+        }
+
+        // Show completion message with celebration
+        function showCompletionMessage() {
+            celebrationText.style.display = 'block';
+            createConfetti();
+            
+            setTimeout(() => {
+                completionMessage.style.display = 'block';
+            }, 2000);
+        }
+
+        // Create confetti effect
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#ffa500', '#ffff00', '#00ff00', '#00ffff', '#ff00ff'];
+            
+            for (let i = 0; i < 150; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = `${Math.random() * 100}%`;
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                confetti.style.animationDelay = `${Math.random() * 2}s`;
+                document.getElementById('roomScene').appendChild(confetti);
+                
+                // Remove confetti after animation
+                setTimeout(() => {
+                    confetti.remove();
+                }, 7000);
+            }
+        }
+
+        // Move player in hallway
+        function movePlayer(direction) {
+            if (gameState.currentScene !== 'hallway') return;
+            
+            if (direction === 'right' && gameState.playerPosition < 70) {
+                gameState.playerPosition += 5;
+            } else if (direction === 'left' && gameState.playerPosition > 20) {
+                gameState.playerPosition -= 5;
+            }
+            
+            player.style.left = `${gameState.playerPosition}%`;
+            
+            // Check if player is looking down (positioned low)
+            if (gameState.playerPosition < 30 && !gameState.hasLookedDown) {
+                gameState.hasLookedDown = true;
+                raiseHand();
+            }
+        }
+
+        // Move player in room
+        function moveRoomPlayer(direction) {
+            if (gameState.currentScene !== 'room') return;
+            
+            if (direction === 'right' && gameState.roomPlayerPosition < 80) {
+                gameState.roomPlayerPosition += 5;
+            } else if (direction === 'left' && gameState.roomPlayerPosition > 10) {
+                gameState.roomPlayerPosition -= 5;
+            }
+            
+            roomPlayer.style.left = `${gameState.roomPlayerPosition}%`;
+            
+            // Show hints when near objects
+            if (gameState.roomPlayerPosition > 40 && gameState.roomPlayerPosition < 50) {
+                showMessage("There's a cake on the table. You'll need a knife to cut it.", 2000);
+            } else if (gameState.roomPlayerPosition > 25 && gameState.roomPlayerPosition < 35) {
+                showMessage("These birthday cards look interesting. Click to read them.", 2000);
+            } else if (gameState.roomPlayerPosition > 65 && gameState.roomPlayerPosition < 75) {
+                showMessage("What beautiful flowers! Click to smell them.", 2000);
+            } else if (gameState.roomPlayerPosition > 55 && gameState.roomPlayerPosition < 65) {
+                showMessage("A music player! Click to play some birthday tunes.", 2000);
+            }
+        }
+
+        // Raise hand animation
+        function raiseHand() {
+            showMessage("You look down and raise your hand to see yourself!");
+            playerHand.style.display = 'block';
+            playerHand.classList.add('hand-wave');
+            
+            setTimeout(() => {
+                playerHand.style.display = 'none';
+                playerHand.classList.remove('hand-wave');
+            }, 1500);
+        }
+
+        // Open door and transition to room
+        function openDoor() {
+            if (gameState.currentScene !== 'hallway') return;
+            
+            showMessage("The door creaks open to reveal a wonderful surprise!");
+            door.classList.add('door-open');
+            
+            // Add completion to tasks if not already counted
+            if (gameState.completedTasks < 1) {
+                gameState.completedTasks++;
+                updateProgress();
+            }
+            
+            setTimeout(() => {
+                hallwayScene.style.opacity = '0';
+                
+                setTimeout(() => {
+                    hallwayScene.style.display = 'none';
+                    roomScene.style.display = 'block';
+                    
+                    setTimeout(() => {
+                        roomScene.style.opacity = '1';
+                        gameState.currentScene = 'room';
+                        showMessage("Welcome to your birthday party! Explore and interact with everything.");
+                        cakeCounter.style.display = 'block';
+                        progressBar.style.display = 'block';
+                        updateCakeCounter();
+                        openCurtains();
+                    }, 500);
+                }, 1000);
+            }, 1500);
+        }
+
+        // Open curtains with animation
+        function openCurtains() {
+            setTimeout(() => {
+                leftCurtain.classList.add('curtain-open');
+                rightCurtain.classList.add('curtain-open-right');
+                gameState.curtainsOpen = true;
+            }, 1000);
+        }
+
+        // Pick up knife
+        function pickUpKnife() {
+            if (gameState.isHoldingKnife) return;
+            
+            gameState.isHoldingKnife = true;
+            knife.style.opacity = '0';
+            showMessage("You carefully pick up the cake knife. It feels solid in your hand.");
+            
+            setTimeout(() => {
+                knife.style.display = 'none';
+            }, 1000);
+        }
+
+        // Cut cake with animation
+        function cutCake() {
+            if (!gameState.isHoldingKnife) {
+                showMessage("You need a knife to cut the cake. Click on the knife first.");
+                return;
+            }
+            
+            if (gameState.cakeSlices > 0) {
+                // Visual effect - shrink the cake with animation
+                cake.style.transform = 'translate(-50%, -50%) scale(0.9)';
+                cake.style.transition = 'transform 0.3s';
+                
+                setTimeout(() => {
+                    gameState.cakeSlices--;
+                    updateCakeCounter();
+                    
+                    if (gameState.cakeSlices === 0) {
+                        showMessage("The cake is all gone! It was absolutely delicious!");
+                        cake.style.display = 'none';
+                        
+                        // Add completion to tasks if not already counted
+                        if (gameState.completedTasks < 2) {
+                            gameState.completedTasks++;
+                            updateProgress();
+                        }
+                    } else {
+                        showMessage(`Yum! You enjoy a slice of cake. ${gameState.cakeSlices} slices remaining.`);
+                    }
+                }, 300);
+            } else {
+                showMessage("There's no cake left to cut!");
+            }
+        }
+
+        // Read card with animation
+        function readCard() {
+            showMessage("You pick up the beautifully decorated card...");
+            card.style.transform = 'rotate(-5deg) scale(1.2)';
+            
+            setTimeout(() => {
+                cardMessage.style.display = 'block';
+                
+                // Add completion to tasks if not already counted
+                if (gameState.completedTasks < 3) {
+                    gameState.completedTasks++;
+                    updateProgress();
+                }
+            }, 1000);
+        }
+
+        // Read second card with animation
+        function readCard2() {
+            showMessage("You pick up the golden card...");
+            card2.style.transform = 'rotate(5deg) scale(1.2)';
+            
+            setTimeout(() => {
+                cardMessage2.style.display = 'block';
+                
+                // Add completion to tasks if not already counted
+                if (gameState.completedTasks < 4) {
+                    gameState.completedTasks++;
+                    updateProgress();
+                }
+            }, 1000);
+        }
+
+        // Smell flowers with enhanced animation
+        function smellFlowers() {
+            if (gameState.flowersSmelled) {
+                showMessage("You've already enjoyed the lovely fragrance of these flowers.");
+                return;
+            }
+            
+            showMessage("You bring the flowers closer and inhale their sweet fragrance.");
+            
+            // Move flowers closer to player
+            flowers.classList.add('flowers-close');
+            
+            setTimeout(() => {
+                // Move flowers back to original position
+                flowers.classList.remove('flowers-close');
+                
+                // Mark flowers as smelled
+                gameState.flowersSmelled = true;
+                
+                // Add completion to tasks if not already counted
+                if (gameState.completedTasks < 5) {
+                    gameState.completedTasks++;
+                    updateProgress();
+                }
+            }, 3000);
+        }
+
+        // Sit on sofa with animation
+        function sitOnSofa() {
+            if (gameState.isSitting) {
+                standUp();
+            } else {
+                gameState.isSitting = true;
+                roomPlayer.style.bottom = '35%';
+                roomPlayer.style.left = '75%';
+                roomPlayer.style.transform = 'scale(0.9)';
+                // No message as requested
+                
+                // Add completion to tasks if not already counted
+                if (gameState.completedTasks < 6) {
+                    gameState.completedTasks++;
+                    updateProgress();
+                }
+            }
+        }
+
+        // Stand up from sofa
+        function standUp() {
+            gameState.isSitting = false;
+            roomPlayer.style.bottom = '30%';
+            roomPlayer.style.transform = 'scale(1)';
+            // No message as requested
+        }
+
+        // Toggle music player
+        function toggleMusic() {
+            gameState.musicPlaying = !gameState.musicPlaying;
+            
+            if (gameState.musicPlaying) {
+                showMessage("Happy birthday music starts playing! 🎵");
+                musicPlayer.style.background = 'linear-gradient(135deg, #FF69B4, #FF1493)';
+                musicPlayer.style.transform = 'scale(1.1)';
+                
+                // Try to play music
+                backgroundMusic.play().catch(e => {
+                    console.log("Audio play failed:", e);
+                    showMessage("Music couldn't be played. Click the music player to try again.");
+                });
+                
+                // Add completion to tasks if not already counted
+                if (gameState.completedTasks < 7) {
+                    gameState.completedTasks++;
+                    updateProgress();
+                }
+            } else {
+                showMessage("The music stops.");
+                musicPlayer.style.background = 'linear-gradient(135deg, #9370DB, #8A2BE2)';
+                musicPlayer.style.transform = 'scale(1)';
+                backgroundMusic.pause();
+            }
+        }
+
+        // Pop balloon with animation
+        function popBalloon(balloon, index) {
+            if (balloon.classList.contains('balloon-pop')) return;
+            
+            balloon.classList.add('balloon-pop');
+            gameState.poppedBalloons++;
+            
+            showMessage(`Balloon popped! ${5 - gameState.poppedBalloons} balloons remaining.`);
+            
+            // Remove balloon after animation
+            setTimeout(() => {
+                balloon.style.display = 'none';
+            }, 500);
+        }
+
+        // Show help information
+        function showHelp() {
+            const helpMessage = "CONTROLS: Use A/D or Arrow Keys to move • Click objects to interact • Press S to sit/stand • Complete all activities to finish the game";
+            showMessage(helpMessage, 5000);
+        }
+
+        // Initialize game
+        function initGame() {
+            createStarfield();
+            createCityLights();
+            
+            // Start screen click
+            startScreen.addEventListener('click', () => {
+                startScreen.style.opacity = '0';
+                setTimeout(() => {
+                    startScreen.style.display = 'none';
+                    gameScreen.style.display = 'block';
+                    setTimeout(() => {
+                        gameState.currentScene = 'hallway';
+                        // No welcome message in hallway as requested
+                    }, 500);
+                }, 1000);
+            });
+            
+            // Door interaction
+            door.addEventListener('click', openDoor);
+            
+            // Room interactions
+            knife.addEventListener('click', pickUpKnife);
+            cake.addEventListener('click', cutCake);
+            card.addEventListener('click', readCard);
+            card2.addEventListener('click', readCard2);
+            flowers.addEventListener('click', smellFlowers);
+            sofa.addEventListener('click', sitOnSofa);
+            musicPlayer.addEventListener('click', toggleMusic);
+            
+            // Balloon interactions
+            balloons.forEach((balloon, index) => {
+                balloon.addEventListener('click', () => popBalloon(balloon, index));
+            });
+            
+            // Close card message
+            closeCard.addEventListener('click', () => {
+                cardMessage.style.display = 'none';
+                card.style.transform = 'rotate(-5deg) scale(1)';
+            });
+            
+            // Close second card message
+            closeCard2.addEventListener('click', () => {
+                cardMessage2.style.display = 'none';
+                card2.style.transform = 'rotate(5deg) scale(1)';
+            });
+            
+            // Close completion message
+            closeCompletion.addEventListener('click', () => {
+                completionMessage.style.display = 'none';
+                celebrationText.style.display = 'none';
+            });
+            
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                if (gameState.currentScene === 'hallway') {
+                    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                        movePlayer('right');
+                    } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                        movePlayer('left');
+                    }
+                } else if (gameState.currentScene === 'room') {
+                    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                        moveRoomPlayer('right');
+                    } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                        moveRoomPlayer('left');
+                    }
+                }
+                
+                if (e.key === 's' || e.key === 'S') {
+                    if (gameState.currentScene === 'room' && gameState.isSitting) {
+                        standUp();
+                    }
+                }
+                
+                if (e.key === 'h' || e.key === 'H') {
+                    showHelp();
+                }
+            });
+            
+            // Add window click to close messages
+            window.addEventListener('click', (e) => {
+                if (e.target === interactionMessage) {
+                    interactionMessage.style.display = 'none';
+                }
+            });
+        }
+
+        // Start the game
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
